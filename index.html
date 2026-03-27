@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>声灵AI - 智能人声合成器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f0ff 0%, #e9e4ff 100%);
+            padding: 16px;
+            color: #1e1a3e;
+            min-height: 100vh;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 60px;
+            padding: 6px 12px 6px 20px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 100;
+        }
+        .nav-logo {
+            font-weight: 600;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, #6b4eff, #a855f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .menu-btn {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: 1px solid #ddd6fe;
+            border-radius: 40px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .menu-btn span { width: 20px; height: 2px; background: #6b4eff; border-radius: 2px; }
+        .menu-dropdown {
+            position: absolute;
+            top: 52px;
+            right: 12px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            padding: 8px 0;
+            min-width: 180px;
+            z-index: 2000;
+            display: none;
+            border: 1px solid #e9e4ff;
+        }
+        .menu-dropdown.show { display: block; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-dropdown a {
+            display: block;
+            padding: 12px 20px;
+            text-decoration: none;
+            color: #1e1a3e;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .menu-dropdown a:hover { background: #f5f0ff; }
+        .menu-divider { height: 1px; background: #e9e4ff; margin: 6px 0; }
+        
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        .hero {
+            background: rgba(255,255,255,0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 48px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .hero h1 { font-size: 1.5rem; background: linear-gradient(135deg, #6b4eff, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .hero p { font-size: 0.85rem; color: #5b21b6; margin-top: 6px; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+        @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+        
+        .card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 28px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .section-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            padding-bottom: 4px;
+            border-bottom: 2px solid #c7b9ff;
+            color: #4c1d95;
+        }
+        .slider-group { margin-bottom: 12px; }
+        .slider-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            -webkit-appearance: none;
+            background: linear-gradient(90deg, #a78bfa, #6b4eff);
+            border-radius: 4px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #6b4eff;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        select, button {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 60px;
+            border: 1px solid #ddd6fe;
+            background: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        button {
+            background: linear-gradient(135deg, #6b4eff, #a855f7);
+            color: white;
+            border: none;
+            margin-top: 8px;
+        }
+        button.secondary { background: #475569; }
+        button:hover { opacity: 0.9; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .badge {
+            background: linear-gradient(135deg, #e9e4ff, #ddd6fe);
+            color: #5b21b6;
+            padding: 3px 10px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        canvas {
+            width: 100%;
+            background: #faf5ff;
+            border-radius: 20px;
+            margin-top: 10px;
+            border: 1px solid #e9e4ff;
+        }
+        .status { font-size: 0.7rem; text-align: center; margin-top: 6px; color: #6b4eff; }
+        
+        .vowel-list {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .vowel-btn {
+            background: #e9e4ff;
+            border: none;
+            padding: 10px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .vowel-btn.active {
+            background: linear-gradient(135deg, #6b4eff, #a855f7);
+            color: white;
+        }
+        .file-zone {
+            border: 2px dashed #c7b9ff;
+            border-radius: 20px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 12px;
+            font-size: 0.8rem;
+            color: #6b6b8a;
+        }
+        .file-zone.drag-over {
+            background: rgba(107, 78, 255, 0.1);
+            border-color: #6b4eff;
+        }
+        
+        .consonant-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .cons-btn {
+            background: #e9e4ff;
+            border: none;
+            padding: 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .cons-btn.active {
+            background: linear-gradient(135deg, #6b4eff, #a855f7);
+            color: white;
+        }
+        
+        .ai-mode-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .ai-mode-btn {
+            background: #e9e4ff;
+            border: none;
+            padding: 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .ai-mode-btn.active {
+            background: linear-gradient(135deg, #6b4eff, #a855f7);
+            color: white;
+        }
+        
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .stat-item {
+            background: #f5f0ff;
+            border-radius: 12px;
+            padding: 8px;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.1rem; font-weight: 600; }
+        .stat-label { font-size: 0.6rem; color: #6b6b8a; }
+        
+        .singer-formant-box {
+            background: linear-gradient(135deg, #f0ebff, #e9e4ff);
+            border-radius: 16px;
+            padding: 12px;
+            margin-top: 12px;
+        }
+        .singer-formant-box h4 {
+            font-size: 0.8rem;
+            margin-bottom: 8px;
+            color: #4c1d95;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="nav-bar">
+        <span class="nav-logo">声灵AI - 人声合成器</span>
+        <div class="menu-btn" id="menuBtn">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <div class="menu-dropdown" id="menuDropdown">
+            <a href="#" id="menuOsc">振荡器</a>
+            <a href="#" id="menuFormant">共振峰</a>
+            <a href="#" id="menuFilter">滤波器</a>
+            <a href="#" id="menuVocoder">声码器</a>
+            <a href="#" id="menuAI">AI增强</a>
+            <a href="#" id="menuTract">声道模拟</a>
+            <div class="menu-divider"></div>
+            <a href="#" id="menuAbout">关于</a>
+        </div>
+    </div>
+
+    <!-- 页面1: 振荡器 -->
+    <div id="page-osc" class="page active">
+        <div class="hero">
+            <h1>振荡器</h1>
+            <p>基础波形合成 | 正弦/三角/锯齿/方波</p>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="section-title">波形设置</div>
+                <div class="slider-group">
+                    <label>波形类型</label>
+                    <select id="waveType">
+                        <option value="sine">正弦波</option>
+                        <option value="triangle">三角波</option>
+                        <option value="sawtooth">锯齿波</option>
+                        <option value="square">方波</option>
+                        <option value="noise">噪声</option>
+                    </select>
+                </div>
+                <div class="slider-group">
+                    <label>基频 (F0) <span id="f0Val">220</span> Hz</label>
+                    <input type="range" id="f0Slider" min="40" max="1000" value="220">
+                </div>
+                <div class="slider-group">
+                    <label>音量 <span id="volumeVal">0.70</span></label>
+                    <input type="range" id="volumeSlider" min="0" max="100" value="70">
+                </div>
+                <div class="slider-group">
+                    <label>泛音强度 <span id="harmonicsVal">0.30</span></label>
+                    <input type="range" id="harmonicsSlider" min="0" max="100" value="30">
+                </div>
+                <div class="slider-group">
+                    <label>时长 <span id="durationVal">2.0</span>s</label>
+                    <input type="range" id="durationSlider" min="0.1" max="10" step="0.1" value="2">
+                </div>
+                <button id="playOscBtn">播放</button>
+                <button id="saveOscWav" class="secondary">保存WAV</button>
+            </div>
+            <div class="card">
+                <div class="section-title">波形预览</div>
+                <canvas id="oscWaveform"></canvas>
+                <div id="oscStatus" class="status">就绪</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页面2: 共振峰 -->
+    <div id="page-formant" class="page">
+        <div class="hero">
+            <h1>共振峰合成</h1>
+            <p>F1-F5共振峰 | 性别预设 | 频率修复</p>
+        </div>
+        <div class="grid-3">
+            <div class="card">
+                <div class="section-title">元音与性别</div>
+                <div class="vowel-list">
+                    <button class="vowel-btn active" data-vowel="a">a</button>
+                    <button class="vowel-btn" data-vowel="i">i</button>
+                    <button class="vowel-btn" data-vowel="u">u</button>
+                    <button class="vowel-btn" data-vowel="e">e</button>
+                    <button class="vowel-btn" data-vowel="o">o</button>
+                    <button class="vowel-btn" data-vowel="N">ɲ</button>
+                </div>
+                <div class="slider-group">
+                    <label>性别预设</label>
+                    <select id="genderPreset">
+                        <option value="female">成年女性</option>
+                        <option value="male">成年男性</option>
+                        <option value="teen_female">青少年女性</option>
+                        <option value="child">儿童</option>
+                        <option value="elderly">老年人</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card">
+                <div class="section-title">共振峰 (F1-F5)</div>
+                <div class="slider-group">
+                    <label>F1 <span id="f1Value">880</span> Hz</label>
+                    <input type="range" id="f1Slider" min="200" max="1200" value="880">
+                </div>
+                <div class="slider-group">
+                    <label>F2 <span id="f2Value">1400</span> Hz</label>
+                    <input type="range" id="f2Slider" min="500" max="3500" value="1400">
+                </div>
+                <div class="slider-group">
+                    <label>F3 <span id="f3Value">2500</span> Hz</label>
+                    <input type="range" id="f3Slider" min="1500" max="4500" value="2500">
+                </div>
+                <div class="slider-group">
+                    <label>F4 <span id="f4Value">3500</span> Hz</label>
+                    <input type="range" id="f4Slider" min="2500" max="5500" value="3500">
+                </div>
+                <div class="slider-group">
+                    <label>F5 <span id="f5Value">4500</span> Hz</label>
+                    <input type="range" id="f5Slider" min="3500" max="6500" value="4500">
+                </div>
+                <div class="slider-group">
+                    <label>F0 <span id="formantF0Value">220</span> Hz</label>
+                    <input type="range" id="formantF0Slider" min="60" max="600" value="220">
+                </div>
+                <div class="slider-group">
+                    <label>带宽 <span id="bwValue">100</span> Hz</label>
+                    <input type="range" id="bwSlider" min="20" max="300" value="100">
+                </div>
+            </div>
+            <div class="card">
+                <div class="section-title">AI频率修复</div>
+                <div class="slider-group">
+                    <label>修复强度 <span id="repairIntensityValue">50</span>%</label>
+                    <input type="range" id="repairIntensitySlider" min="0" max="100" value="50">
+                </div>
+                <button id="btnLPCRepair" class="secondary">LPC频率重建</button>
+                <button id="btnSpectralInterp" class="secondary">频谱插值</button>
+                <button id="btnAISpectral" class="secondary">AI频谱增强</button>
+                <hr style="margin: 12px 0; border: none; border-top: 1px solid #e9e4ff;">
+                <div class="slider-group">
+                    <label>性别转换</label>
+                    <select id="genderTransform">
+                        <option value="none">不转换</option>
+                        <option value="female">转换为女声</option>
+                        <option value="male">转换为男声</option>
+                    </select>
+                </div>
+                <button id="btnGenderTransform" class="secondary">应用转换</button>
+                <button id="synthFormantBtn">合成元音</button>
+            </div>
+        </div>
+        <div class="card">
+            <canvas id="formantWaveform"></canvas>
+            <div id="formantStatus" class="status">选择元音后点击合成</div>
+        </div>
+    </div>
+
+    <!-- 页面3: 滤波器 -->
+    <div id="page-filter" class="page">
+        <div class="hero">
+            <h1>滤波器</h1>
+            <p>LPF/HPF/BPF/Notch/EQ</p>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="section-title">滤波器设置</div>
+                <div class="slider-group">
+                    <label>滤波器类型</label>
+                    <select id="filterType">
+                        <option value="lowpass">低通滤波器 (LPF)</option>
+                        <option value="highpass">高通滤波器 (HPF)</option>
+                        <option value="bandpass">带通滤波器 (BPF)</option>
+                        <option value="notch">陷波滤波器</option>
+                        <option value="peaking">峰值均衡 (EQ)</option>
+                        <option value="lowshelf">低频架</option>
+                        <option value="highshelf">高频架</option>
+                    </select>
+                </div>
+                <div class="slider-group">
+                    <label>截止频率 <span id="cutoffValue">2000</span> Hz</label>
+                    <input type="range" id="cutoffSlider" min="50" max="18000" value="2000">
+                </div>
+                <div class="slider-group">
+                    <label>Q值 <span id="qValue">1.0</span></label>
+                    <input type="range" id="qSlider" min="0.1" max="20" step="0.1" value="1">
+                </div>
+                <div class="slider-group">
+                    <label>增益 <span id="gainValue">0</span> dB</label>
+                    <input type="range" id="gainSlider" min="-20" max="20" value="0">
+                </div>
+                <button id="applyFilterBtn">应用滤波器</button>
+            </div>
+            <div class="card">
+                <div class="section-title">加载音频</div>
+                <div class="file-zone" id="filterFileDrop">点击或拖拽上传音频文件</div>
+                <input type="file" id="filterFileInput" accept="audio/*" style="display:none">
+                <div id="filterFileInfo" class="status" style="margin-bottom: 12px;"></div>
+                <canvas id="filterWaveform"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页面4: 声码器 -->
+    <div id="page-vocoder" class="page">
+        <div class="hero">
+            <h1>声码器</h1>
+            <p>调制器 + 载波器</p>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="section-title">调制器 (输入)</div>
+                <div class="file-zone" id="modFileDrop">点击或拖拽上传调制器音频</div>
+                <input type="file" id="modFileInput" accept="audio/*" style="display:none">
+                <div id="modFileInfo" class="status" style="margin-bottom: 12px;"></div>
+                <canvas id="modWaveform"></canvas>
+            </div>
+            <div class="card">
+                <div class="section-title">载波器</div>
+                <div class="file-zone" id="carrierFileDrop">点击或拖拽上传载波器音频</div>
+                <input type="file" id="carrierFileInput" accept="audio/*" style="display:none">
+                <div id="carrierFileInfo" class="status" style="margin-bottom: 12px;"></div>
+                <div class="slider-group">
+                    <label>载波器类型</label>
+                    <select id="carrierType">
+                        <option value="sine">正弦波</option>
+                        <option value="sawtooth">锯齿波</option>
+                        <option value="square">方波</option>
+                    </select>
+                </div>
+                <div class="slider-group">
+                    <label>载波频率 <span id="carrierFreqValue">200</span> Hz</label>
+                    <input type="range" id="carrierFreq" min="40" max="1000" value="200">
+                </div>
+                <canvas id="carrierWaveform"></canvas>
+            </div>
+        </div>
+        <div class="card">
+            <div class="section-title">声码器参数</div>
+            <div class="grid-2" style="gap: 12px;">
+                <div class="slider-group">
+                    <label>频段数 <span id="bandCountValue">16</span></label>
+                    <input type="range" id="bandCount" min="4" max="64" value="16">
+                </div>
+                <div class="slider-group">
+                    <label>Q值 <span id="bandQValue">10</span></label>
+                    <input type="range" id="bandQ" min="1" max="50" value="10">
+                </div>
+                <div class="slider-group">
+                    <label>混合 <span id="mixValue">0.50</span></label>
+                    <input type="range" id="mix" min="0" max="100" value="50">
+                </div>
+                <div class="slider-group">
+                    <label>输出音量 <span id="vocoderVolumeValue">0.80</span></label>
+                    <input type="range" id="vocoderVolume" min="0" max="100" value="80">
+                </div>
+            </div>
+            <button id="applyVocoderBtn">应用声码器</button>
+            <canvas id="vocoderWaveform"></canvas>
+        </div>
+    </div>
+
+    <!-- 页面5: AI增强 -->
+    <div id="page-ai" class="page">
+        <div class="hero">
+            <h1>AI增强</h1>
+            <p>频谱修复 | 声音克隆</p>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="section-title">AI频谱修复</div>
+                <p style="font-size: 0.75rem; color: #6b6b8a; margin-bottom: 12px;">
+                    使用算法分析音频频谱，自动填补丢失的频率成分，增强人声的自然度。
+                </p>
+                <div class="section-title" style="margin-top: 12px;">修复模式</div>
+                <div class="ai-mode-grid">
+                    <button class="ai-mode-btn active" data-mode="enhance">人声增强</button>
+                    <button class="ai-mode-btn" data-mode="repair">频率修复</button>
+                    <button class="ai-mode-btn" data-mode="denoise">降噪</button>
+                    <button class="ai-mode-btn" data-mode="brighten">明亮化</button>
+                </div>
+                <div class="slider-group">
+                    <label>AI强度 <span id="aiIntensityValue">70</span>%</label>
+                    <input type="range" id="aiIntensitySlider" min="0" max="100" value="70">
+                </div>
+            </div>
+            <div class="card">
+                <div class="section-title">声音克隆</div>
+                <p style="font-size: 0.75rem; color: #6b6b8a; margin-bottom: 12px;">
+                    基于样本学习声音特征，生成相似音色的新内容。
+                </p>
+                <div class="file-zone" id="voiceCloneDrop">点击或拖拽上传参考音频 (5-30秒)</div>
+                <input type="file" id="cloneFileInput" accept="audio/*" style="display:none">
+                <div id="cloneFileInfo" class="status" style="margin-bottom: 12px;"></div>
+                <button id="btnVoiceClone" disabled>开始声音克隆</button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="section-title">频谱分析</div>
+            <canvas id="aiSpectrum"></canvas>
+            <div class="stat-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="stat-low" style="color: #06b6d4;">0%</div>
+                    <div class="stat-label">低频能量</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="stat-mid" style="color: #8b5cf6;">0%</div>
+                    <div class="stat-label">中频能量</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="stat-high" style="color: #ec4899;">0%</div>
+                    <div class="stat-label">高频能量</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="stat-centroid" style="color: #22c55e;">0</div>
+                    <div class="stat-label">频谱质心(Hz)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页面6: 声道模拟 -->
+    <div id="page-tract" class="page">
+        <div class="hero">
+            <h1>声道模拟</h1>
+            <p>声道参数 | 辅音合成 | AI分析</p>
+        </div>
+        <div class="grid-3">
+            <div class="card">
+                <div class="section-title">声道参数</div>
+                <div class="slider-group">
+                    <label>F1 <span id="tractF1Val">880</span> Hz</label>
+                    <input type="range" id="tractF1" min="200" max="1200" value="880">
+                </div>
+                <div class="slider-group">
+                    <label>F2 <span id="tractF2Val">1400</span> Hz</label>
+                    <input type="range" id="tractF2" min="500" max="3500" value="1400">
+                </div>
+                <div class="slider-group">
+                    <label>F3 <span id="tractF3Val">2500</span> Hz</label>
+                    <input type="range" id="tractF3" min="1500" max="4500" value="2500">
+                </div>
+                <div class="slider-group">
+                    <label>F4 <span id="tractF4Val">3500</span> Hz</label>
+                    <input type="range" id="tractF4" min="2500" max="5500" value="3500">
+                </div>
+                <div class="slider-group">
+                    <label>共振Q <span id="tractResonanceVal">4</span></label>
+                    <input type="range" id="tractResonance" min="1" max="20" value="4">
+                </div>
+                <div class="slider-group">
+                    <label>声门 <span id="tractGlottisVal">50</span></label>
+                    <input type="range" id="tractGlottis" min="0" max="100" value="50">
+                </div>
+                <div class="singer-formant-box">
+                    <h4>Singer's Formant</h4>
+                    <p style="font-size: 0.65rem; color: #6b6b8a; margin-bottom: 8px;">提升2.5-4kHz频段，增加歌唱存在感</p>
+                    <div class="slider-group">
+                        <label>强度 <span id="singerFormantVal">0</span></label>
+                        <input type="range" id="singerFormant" min="0" max="100" value="0">
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="section-title">辅音合成</div>
+                <div class="consonant-grid">
+                    <button class="cons-btn" data-consonant="S">S</button>
+                    <button class="cons-btn" data-consonant="Sh">Sh</button>
+                    <button class="cons-btn" data-consonant="T">T</button>
+                    <button class="cons-btn" data-consonant="K">K</button>
+                    <button class="cons-btn" data-consonant="P">P</button>
+                    <button class="cons-btn" data-consonant="Z">Z</button>
+                </div>
+                <div class="slider-group">
+                    <label>辅音时长 <span id="consDurationVal">0.10</span>s</label>
+                    <input type="range" id="consDuration" min="0.02" max="0.5" step="0.01" value="0.1">
+                </div>
+                <div class="slider-group">
+                    <label>噪声混合 <span id="consNoiseVal">0.70</span></label>
+                    <input type="range" id="consNoise" min="0" max="100" value="70">
+                </div>
+                <button id="synthConsonantBtn">合成辅音</button>
+            </div>
+            <div class="card">
+                <div class="section-title">AI发音分析</div>
+                <p style="font-size: 0.75rem; color: #6b6b8a; margin-bottom: 12px;">
+                    上传音频，AI自动分析共振峰和发音特征
+                </p>
+                <div class="file-zone" id="aiAnalyzeDrop">点击或拖拽上传音频</div>
+                <input type="file" id="aiAnalyzeInput" accept="audio/*" style="display:none">
+                <div id="aiAnalyzeInfo" class="status" style="margin-bottom: 12px;"></div>
+                <div id="aiAnalysisResult" style="display: none;">
+                    <div style="background: #f5f0ff; border-radius: 12px; padding: 10px; margin-bottom: 8px;">
+                        <div style="font-size: 0.7rem; color: #6b6b8a;">检测到元音</div>
+                        <div style="font-size: 1.2rem; font-weight: 600; color: #06b6d4;" id="detectedVowel">-</div>
+                    </div>
+                    <div class="grid-2" style="gap: 8px;">
+                        <div style="background: #f5f0ff; border-radius: 12px; padding: 10px; text-align: center;">
+                            <div style="font-size: 1rem; font-weight: 600; color: #8b5cf6;" id="aiF1">-</div>
+                            <div style="font-size: 0.6rem; color: #6b6b8a;">F1 (Hz)</div>
+                        </div>
+                        <div style="background: #f5f0ff; border-radius: 12px; padding: 10px; text-align: center;">
+                            <div style="font-size: 1rem; font-weight: 600; color: #ec4899;" id="aiF2">-</div>
+                            <div style="font-size: 0.6rem; color: #6b6b8a;">F2 (Hz)</div>
+                        </div>
+                    </div>
+                </div>
+                <button id="btnAIF0Extract" class="secondary">提取F0音高曲线</button>
+            </div>
+        </div>
+        <div class="card">
+            <canvas id="tractWaveform"></canvas>
+            <div style="display: flex; gap: 12px; margin-top: 12px;">
+                <button id="btnApplyTract" style="flex:1;">应用声道参数</button>
+                <button id="btnSaveTract" class="secondary" style="flex:1;">导出WAV</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关于弹窗 -->
+    <div id="aboutModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px); z-index:3000; justify-content:center; align-items:center;">
+        <div style="background:white; border-radius:32px; max-width:400px; width:90%; padding:24px;">
+            <h3 style="margin-bottom:12px; color:#4c1d95;">关于声灵AI</h3>
+            <p style="font-size:0.85rem; color:#6b6b8a; margin-bottom:8px;">开源免费的UTAU音源辅助制作工具。</p>
+            <p style="font-size:0.85rem; color:#6b6b8a; margin-bottom:8px;">基于正弦波合成 + 共振峰滤波 + 声道模拟。</p>
+            <p style="font-size:0.85rem; color:#6b6b8a;">整合OTONASHI引擎功能，支持AI增强。</p>
+            <button id="closeModalBtn" style="background:#6b4eff; color:white; border:none; padding:8px 20px; border-radius:40px; cursor:pointer; margin-top:16px;">关闭</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== 音频上下文 ==========
+    let audioCtx = null;
+    const sampleRate = 44100;
+    
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        return audioCtx;
+    }
+
+    // ========== 菜单导航 ==========
+    document.getElementById('menuOsc').onclick = (e) => { e.preventDefault(); showPage('osc'); };
+    document.getElementById('menuFormant').onclick = (e) => { e.preventDefault(); showPage('formant'); };
+    document.getElementById('menuFilter').onclick = (e) => { e.preventDefault(); showPage('filter'); };
+    document.getElementById('menuVocoder').onclick = (e) => { e.preventDefault(); showPage('vocoder'); };
+    document.getElementById('menuAI').onclick = (e) => { e.preventDefault(); showPage('ai'); };
+    document.getElementById('menuTract').onclick = (e) => { e.preventDefault(); showPage('tract'); };
+    document.getElementById('menuAbout').onclick = (e) => { e.preventDefault(); document.getElementById('aboutModal').style.display = 'flex'; };
+    document.getElementById('closeModalBtn').onclick = () => { document.getElementById('aboutModal').style.display = 'none'; };
+
+    const menuBtn = document.getElementById('menuBtn');
+    const menuDropdown = document.getElementById('menuDropdown');
+    menuBtn.onclick = (e) => { e.stopPropagation(); menuDropdown.classList.toggle('show'); };
+    document.addEventListener('click', (e) => { if (!menuBtn.contains(e.target) && !menuDropdown.contains(e.target)) menuDropdown.classList.remove('show'); });
+
+    function showPage(page) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-' + page).classList.add('active');
+        menuDropdown.classList.remove('show');
+    }
+
+    // ========== 共振峰预设 ==========
+    const GENDER_FORMANT_PRESETS = {
+        female: { name: "成年女性", f0: 220, formants: { a: {f1:850,f2:1450,f3:2550,f4:3500,f5:4500}, i: {f1:320,f2:3200,f3:2700,f4:3800,f5:4800}, u: {f1:380,f2:1100,f3:2200,f4:3200,f5:4200}, e: {f1:620,f2:2550,f3:2800,f4:3800,f5:4700}, o: {f1:600,f2:1100,f3:2300,f4:3300,f5:4300}, N: {f1:340,f2:1850,f3:2600,f4:3600,f5:4600} } },
+        male: { name: "成年男性", f0: 120, formants: { a: {f1:730,f2:1090,f3:2440,f4:3000,f5:3800}, i: {f1:280,f2:2240,f3:2600,f4:3500,f5:4200}, u: {f1:300,f2:870,f3:2240,f4:2900,f5:3800}, e: {f1:530,f2:1770,f3:2500,f4:3400,f5:4000}, o: {f1:570,f2:840,f3:2300,f4:2900,f5:3700}, N: {f1:290,f2:1500,f3:2500,f4:3300,f5:4100} } },
+        teen_female: { name: "青少年女性", f0: 260, formants: { a: {f1:900,f2:1550,f3:2700,f4:3700,f5:4700}, i: {f1:350,f2:3300,f3:2850,f4:3900,f5:4900}, u: {f1:410,f2:1150,f3:2350,f4:3350,f5:4350}, e: {f1:660,f2:2650,f3:2900,f4:3900,f5:4800}, o: {f1:640,f2:1180,f3:2450,f4:3450,f5:4450}, N: {f1:360,f2:1950,f3:2750,f4:3750,f5:4700} } },
+        child: { name: "儿童", f0: 320, formants: { a: {f1:1000,f2:1600,f3:2800,f4:3800,f5:4800}, i: {f1:400,f2:3400,f3:2900,f4:4000,f5:5000}, u: {f1:450,f2:1200,f3:2500,f4:3500,f5:4500}, e: {f1:700,f2:2700,f3:3000,f4:4000,f5:4900}, o: {f1:680,f2:1200,f3:2600,f4:3600,f5:4600}, N: {f1:380,f2:2000,f3:2850,f4:3850,f5:4800} } },
+        elderly: { name: "老年人", f0: 160, formants: { a: {f1:700,f2:1000,f3:2200,f4:2800,f5:3500}, i: {f1:260,f2:2000,f3:2400,f4:3200,f5:3900}, u: {f1:280,f2:800,f3:2000,f4:2700,f5:3500}, e: {f1:500,f2:1600,f3:2300,f4:3100,f5:3800}, o: {f1:540,f2:780,f3:2100,f4:2700,f5:3400}, N: {f1:270,f2:1400,f3:2300,f4:3000,f5:3800} } }
+    };
+
+    const VOWEL_F1 = { a: 880, i: 340, u: 400, e: 640, o: 620, N: 350 };
+    const VOWEL_F2 = { a: 1400, i: 3150, u: 1080, e: 2480, o: 1050, N: 1800 };
+    const VOWEL_F3 = { a: 2500, i: 2700, u: 2200, e: 3200, o: 2300, N: 2500 };
+    const VOWEL_F4 = { a: 3500, i: 3800, u: 3200, e: 3800, o: 3300, N: 3500 };
+    const VOWEL_F5 = { a: 4500, i: 4800, u: 4200, e: 4700, o: 4300, N: 4500 };
+
+    // ========== 振荡器 ==========
+    function generateOscillator(type, freq, duration, volume, harmonics) {
+        const samples = Math.floor(sampleRate * duration);
+        const buffer = new Float32Array(samples);
+        
+        for (let i = 0; i < samples; i++) {
+            const t = i / sampleRate;
+            let sample = 0;
+            
+            if (type === 'sine') {
+                sample = Math.sin(2 * Math.PI * freq * t);
+            } else if (type === 'triangle') {
+                sample = 2 * Math.abs(2 * (t * freq - Math.floor(t * freq + 0.5))) - 1;
+            } else if (type === 'sawtooth') {
+                sample = 2 * (t * freq % 1) - 1;
+            } else if (type === 'square') {
+                sample = (t * freq % 1) < 0.5 ? 1 : -1;
+            } else if (type === 'noise') {
+                sample = Math.random() * 2 - 1;
+            }
+            
+            // 添加泛音
+            if (harmonics > 0 && type === 'sine') {
+                for (let h = 2; h <= 5; h++) {
+                    sample += Math.sin(2 * Math.PI * freq * h * t) * (harmonics / h);
+                }
+                sample /= (1 + harmonics);
+            }
+            
+            buffer[i] = sample * volume;
+        }
+        return buffer;
+    }
+
+    // ========== 共振峰滤波器 ==========
+    function formantFilter(signal, freq, bw, sr) {
+        const output = new Float32Array(signal.length);
+        const w0 = 2 * Math.PI * freq / sr;
+        const alpha = Math.sin(w0) / (2 * bw / freq);
+        
+        const b0 = 1 + alpha;
+        const b1 = -2 * Math.cos(w0);
+        const b2 = 1 - alpha;
+        const a0 = 1 + alpha;
+        const a1 = -2 * Math.cos(w0);
+        const a2 = 1 - alpha;
+        
+        let z1 = 0, z2 = 0;
+        for (let i = 0; i < signal.length; i++) {
+            const input = signal[i];
+            output[i] = (b0 * input + b1 * z1 + b2 * z2 - a1 * z1 - a2 * z2) / a0;
+            z2 = z1;
+            z1 = input;
+        }
+        return output;
+    }
+
+    // ========== ADSR包络 ==========
+    function applyADSR(signal, sr, a, d, s, r) {
+        const n = signal.length;
+        const attack = Math.floor(a * sr);
+        const decay = Math.floor(d * sr);
+        const sustain = s;
+        const release = Math.floor(r * sr);
+        const sustainStart = attack + decay;
+        const sustainEnd = n - release;
+        
+        for (let i = 0; i < n; i++) {
+            if (i < attack) {
+                signal[i] *= i / attack;
+            } else if (i < sustainStart) {
+                signal[i] *= 1 - (1 - sustain) * (i - attack) / decay;
+            } else if (i < sustainEnd) {
+                signal[i] *= sustain;
+            } else {
+                signal[i] *= sustain * (1 - (i - sustainEnd) / release);
+            }
+        }
+        return signal;
+    }
+
+    // ========== 播放音频 ==========
+    async function playBuffer(samples) {
+        const ctx = initAudio();
+        const buffer = ctx.createBuffer(1, samples.length, sampleRate);
+        buffer.getChannelData(0).set(samples);
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        await source.start();
+    }
+
+    // ========== 绘制波形 ==========
+    function drawWaveform(canvasId, samples) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width = canvas.offsetWidth * 2;
+        const height = canvas.height = canvas.offsetHeight * 2;
+        ctx.fillStyle = '#faf5ff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.strokeStyle = '#6b4eff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        
+        const step = Math.max(1, Math.floor(samples.length / width));
+        for (let x = 0; x < width; x++) {
+            const idx = x * step;
+            const y = (1 - (samples[idx] || 0)) * height / 2;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+    }
+
+    // ========== WAV导出 ==========
+    function bufferToWav(samples, sr) {
+        const wavData = new Int16Array(samples.length);
+        for (let i = 0; i < samples.length; i++) {
+            const s = Math.max(-1, Math.min(1, samples[i]));
+            wavData[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        const buffer = new ArrayBuffer(44 + wavData.length * 2);
+        const view = new DataView(buffer);
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + wavData.length * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sr, true);
+        view.setUint32(28, sr * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, wavData.length * 2, true);
+        for (let i = 0; i < wavData.length; i++) {
+            view.setInt16(44 + i * 2, wavData[i], true);
+        }
+        return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    // ========== 滑块数值更新 ==========
+    function bindSlider(id, valueId, scale = 100) {
+        const slider = document.getElementById(id);
+        const valueEl = document.getElementById(valueId);
+        if (slider && valueEl) {
+            slider.addEventListener('input', () => {
+                let val = parseFloat(slider.value);
+                if (scale !== 1) val = (val / scale).toFixed(2);
+                valueEl.textContent = val;
+            });
+        }
+    }
+
+    // 绑定所有滑块
+    bindSlider('f0Slider', 'f0Val', 1);
+    bindSlider('volumeSlider', 'volumeVal');
+    bindSlider('harmonicsSlider', 'harmonicsVal');
+    bindSlider('durationSlider', 'durationVal', 1);
+    bindSlider('f1Slider', 'f1Value', 1);
+    bindSlider('f2Slider', 'f2Value', 1);
+    bindSlider('f3Slider', 'f3Value', 1);
+    bindSlider('f4Slider', 'f4Value', 1);
+    bindSlider('f5Slider', 'f5Value', 1);
+    bindSlider('formantF0Slider', 'formantF0Value', 1);
+    bindSlider('bwSlider', 'bwValue', 1);
+    bindSlider('cutoffSlider', 'cutoffValue', 1);
+    bindSlider('qSlider', 'qValue');
+    bindSlider('gainSlider', 'gainValue', 1);
+    bindSlider('carrierFreq', 'carrierFreqValue', 1);
+    bindSlider('bandCount', 'bandCountValue', 1);
+    bindSlider('bandQ', 'bandQValue', 1);
+    bindSlider('mix', 'mixValue');
+    bindSlider('vocoderVolume', 'vocoderVolumeValue');
+    bindSlider('aiIntensitySlider', 'aiIntensityValue', 1);
+    bindSlider('tractF1', 'tractF1Val', 1);
+    bindSlider('tractF2', 'tractF2Val', 1);
+    bindSlider('tractF3', 'tractF3Val', 1);
+    bindSlider('tractF4', 'tractF4Val', 1);
+    bindSlider('tractResonance', 'tractResonanceVal', 1);
+    bindSlider('tractGlottis', 'tractGlottisVal', 1);
+    bindSlider('singerFormant', 'singerFormantVal', 1);
+    bindSlider('consDuration', 'consDurationVal', 1);
+    bindSlider('consNoise', 'consNoiseVal');
+    bindSlider('repairIntensitySlider', 'repairIntensityValue', 1);
+
+    // ========== 元音选择 ==========
+    document.querySelectorAll('.vowel-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.vowel-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            const vowel = btn.dataset.vowel;
+            document.getElementById('f1Slider').value = VOWEL_F1[vowel];
+            document.getElementById('f1Value').textContent = VOWEL_F1[vowel];
+            document.getElementById('f2Slider').value = VOWEL_F2[vowel];
+            document.getElementById('f2Value').textContent = VOWEL_F2[vowel];
+            document.getElementById('f3Slider').value = VOWEL_F3[vowel];
+            document.getElementById('f3Value').textContent = VOWEL_F3[vowel];
+            document.getElementById('f4Slider').value = VOWEL_F4[vowel];
+            document.getElementById('f4Value').textContent = VOWEL_F4[vowel];
+            document.getElementById('f5Slider').value = VOWEL_F5[vowel];
+            document.getElementById('f5Value').textContent = VOWEL_F5[vowel];
+        });
+    });
+
+    // ========== 性别预设 ==========
+    document.getElementById('genderPreset').addEventListener('change', e => {
+        const gender = e.target.value;
+        const preset = GENDER_FORMANT_PRESETS[gender];
+        const vowel = document.querySelector('.vowel-btn.active')?.dataset.vowel || 'a';
+        
+        if (preset) {
+            document.getElementById('formantF0Slider').value = preset.f0;
+            document.getElementById('formantF0Value').textContent = preset.f0;
+            
+            const v = preset.formants[vowel];
+            if (v) {
+                document.getElementById('f1Slider').value = v.f1;
+                document.getElementById('f1Value').textContent = v.f1;
+                document.getElementById('f2Slider').value = v.f2;
+                document.getElementById('f2Value').textContent = v.f2;
+                document.getElementById('f3Slider').value = v.f3;
+                document.getElementById('f3Value').textContent = v.f3;
+                document.getElementById('f4Slider').value = v.f4;
+                document.getElementById('f4Value').textContent = v.f4;
+                document.getElementById('f5Slider').value = v.f5;
+                document.getElementById('f5Value').textContent = v.f5;
+            }
+        }
+    });
+
+    // ========== 合成元音 ==========
+    let currentFormantSamples = null;
+    
+    document.getElementById('synthFormantBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('synthFormantBtn');
+        btn.disabled = true;
+        btn.textContent = '合成中...';
+        
+        try {
+            const f0 = parseFloat(document.getElementById('formantF0Slider').value);
+            const f1 = parseFloat(document.getElementById('f1Slider').value);
+            const f2 = parseFloat(document.getElementById('f2Slider').value);
+            const f3 = parseFloat(document.getElementById('f3Slider').value);
+            const f4 = parseFloat(document.getElementById('f4Slider').value);
+            const f5 = parseFloat(document.getElementById('f5Slider').value);
+            const bw = parseFloat(document.getElementById('bwSlider').value);
+            
+            let samples = generateOscillator('sine', f0, 1.0, 0.7, 0.3);
+            samples = formantFilter(samples, f1, bw, sampleRate);
+            samples = formantFilter(samples, f2, bw, sampleRate);
+            samples = formantFilter(samples, f3, bw, sampleRate);
+            samples = formantFilter(samples, f4, bw * 1.5, sampleRate);
+            samples = formantFilter(samples, f5, bw * 2, sampleRate);
+            samples = applyADSR(samples, sampleRate, 0.05, 0.1, 0.7, 0.2);
+            
+            currentFormantSamples = samples;
+            drawWaveform('formantWaveform', samples);
+            await playBuffer(samples);
+            document.getElementById('formantStatus').textContent = '合成完成';
+        } catch(e) {
+            document.getElementById('formantStatus').textContent = '错误: ' + e.message;
+        }
+        
+        btn.disabled = false;
+        btn.textContent = '合成元音';
+    });
+
+    // ========== 播放振荡器 ==========
+    document.getElementById('playOscBtn').addEventListener('click', async () => {
+        const type = document.getElementById('waveType').value;
+        const freq = parseFloat(document.getElementById('f0Slider').value);
+        const volume = parseFloat(document.getElementById('volumeSlider').value) / 100;
+        const harmonics = parseFloat(document.getElementById('harmonicsSlider').value) / 100;
+        const duration = parseFloat(document.getElementById('durationSlider').value);
+        
+        const samples = generateOscillator(type, freq, duration, volume, harmonics);
+        drawWaveform('oscWaveform', samples);
+        await playBuffer(samples);
+        document.getElementById('oscStatus').textContent = '播放完成';
+    });
+
+    // ========== 保存振荡器WAV ==========
+    document.getElementById('saveOscWav').addEventListener('click', () => {
+        const type = document.getElementById('waveType').value;
+        const freq = parseFloat(document.getElementById('f0Slider').value);
+        const volume = parseFloat(document.getElementById('volumeSlider').value) / 100;
+        const harmonics = parseFloat(document.getElementById('harmonicsSlider').value) / 100;
+        const duration = parseFloat(document.getElementById('durationSlider').value);
+        
+        const samples = generateOscillator(type, freq, duration, volume, harmonics);
+        const wav = bufferToWav(samples, sampleRate);
+        const url = URL.createObjectURL(wav);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'oscillator.wav';
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById('oscStatus').textContent = '已保存';
+    });
+
+    // ========== AI模式选择 ==========
+    document.querySelectorAll('.ai-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.ai-mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+
+    // ========== 辅音预设 ==========
+    const CONSONANT_PRESETS = {
+        S: { freq: 5000, bw: 2000, noiseMix: 0.8 },
+        Sh: { freq: 3500, bw: 1500, noiseMix: 0.9 },
+        T: { freq: 4000, bw: 1800, noiseMix: 0.7 },
+        K: { freq: 3000, bw: 2000, noiseMix: 0.8 },
+        P: { freq: 2500, bw: 1500, noiseMix: 0.6 },
+        Z: { freq: 2000, bw: 1000, noiseMix: 0.3 }
+    };
+
+    // ========== 辅音选择 ==========
+    document.querySelectorAll('.cons-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.cons-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+
+    // ========== 合成辅音 ==========
+    let tractSamples = null;
+    
+    document.getElementById('synthConsonantBtn').addEventListener('click', async () => {
+        const consonant = document.querySelector('.cons-btn.active')?.dataset.consonant || 'S';
+        const preset = CONSONANT_PRESETS[consonant];
+        const duration = parseFloat(document.getElementById('consDuration').value);
+        const noiseMix = parseFloat(document.getElementById('consNoise').value) / 100;
+        
+        const samples = Math.floor(sampleRate * duration);
+        const buffer = new Float32Array(samples);
+        
+        for (let i = 0; i < samples; i++) {
+            const t = i / sampleRate;
+            const noise = (Math.random() * 2 - 1) * noiseMix;
+            const formant = Math.sin(2 * Math.PI * preset.freq * t) * (1 - noiseMix);
+            buffer[i] = noise * preset.noiseMix + formant * (1 - preset.noiseMix);
+            const env = Math.sin(Math.PI * i / samples);
+            buffer[i] *= env;
+        }
+        
+        tractSamples = buffer;
+        drawWaveform('tractWaveform', buffer);
+        await playBuffer(buffer);
+    });
+
+    // ========== 应用声道参数 ==========
+    document.getElementById('btnApplyTract').addEventListener('click', async () => {
+        const f1 = parseFloat(document.getElementById('tractF1').value);
+        const f2 = parseFloat(document.getElementById('tractF2').value);
+        const f3 = parseFloat(document.getElementById('tractF3').value);
+        const f4 = parseFloat(document.getElementById('tractF4').value);
+        const resonance = parseFloat(document.getElementById('tractResonance').value);
+        const glottis = parseFloat(document.getElementById('tractGlottis').value) / 100;
+        const singerBoost = parseFloat(document.getElementById('singerFormant').value) / 100;
+        
+        let samples = generateOscillator('sine', 220, 1.0, 0.7, 0.2);
+        
+        samples = formantFilter(samples, f1, resonance * 20, sampleRate);
+        samples = formantFilter(samples, f2, resonance * 20, sampleRate);
+        samples = formantFilter(samples, f3, resonance * 15, sampleRate);
+        samples = formantFilter(samples, f4, resonance * 10, sampleRate);
+        
+        if (singerBoost > 0) {
+            samples = formantFilter(samples, 3000, 500, sampleRate);
+            for (let i = 0; i < samples.length; i++) {
+                samples[i] *= (1 + singerBoost * 0.5);
+            }
+        }
+        
+        const glottisFilter = glottis > 0.5 ? 0.8 : 1.0;
+        samples = samples.map(s => s * glottisFilter);
+        
+        samples = applyADSR(samples, sampleRate, 0.05, 0.1, 0.7, 0.2);
+        
+        tractSamples = samples;
+        drawWaveform('tractWaveform', samples);
+        await playBuffer(samples);
+    });
+
+    // ========== 导出声道WAV ==========
+    document.getElementById('btnSaveTract').addEventListener('click', () => {
+        if (!tractSamples) {
+            alert('请先合成声音');
+            return;
+        }
+        const wav = bufferToWav(tractSamples, sampleRate);
+        const url = URL.createObjectURL(wav);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'tract_output.wav';
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+
+    // ========== 简单FFT ==========
+    function computeFFT_simple(signal) {
+        const n = signal.length;
+        const real = new Float32Array(n);
+        const imag = new Float32Array(n);
+        
+        for (let k = 0; k < n; k++) {
+            let sumReal = 0, sumImag = 0;
+            for (let j = 0; j < n; j++) {
+                const angle = -2 * Math.PI * k * j / n;
+                sumReal += signal[j] * Math.cos(angle);
+                sumImag += signal[j] * Math.sin(angle);
+            }
+            real[k] = sumReal;
+            imag[k] = sumImag;
+        }
+        
+        const magnitude = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            magnitude[i] = Math.sqrt(real[i] * real[i] + imag[i] * imag[i]);
+        }
+        return magnitude;
+    }
+
+    // ========== AI分析音频 ==========
+    function setupFileDrop(dropId, inputId, infoId, callback) {
+        const drop = document.getElementById(dropId);
+        const input = document.getElementById(inputId);
+        
+        drop.addEventListener('click', () => input.click());
+        drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag-over'); });
+        drop.addEventListener('dragleave', () => drop.classList.remove('drag-over'));
+        drop.addEventListener('drop', async e => {
+            e.preventDefault();
+            drop.classList.remove('drag-over');
+            if (e.dataTransfer.files[0]) {
+                document.getElementById(infoId).textContent = e.dataTransfer.files[0].name;
+                callback(e.dataTransfer.files[0]);
+            }
+        });
+        input.addEventListener('change', e => {
+            if (e.target.files[0]) {
+                document.getElementById(infoId).textContent = e.target.files[0].name;
+                callback(e.target.files[0]);
+            }
+        });
+    }
+
+    setupFileDrop('filterFileDrop', 'filterFileInput', 'filterFileInfo', async file => {
+        const ctx = initAudio();
+        const buffer = await file.arrayBuffer();
+        const audioBuffer = await ctx.decodeAudioData(buffer);
+        drawWaveform('filterWaveform', audioBuffer.getChannelData(0));
+    });
+
+    setupFileDrop('aiAnalyzeDrop', 'aiAnalyzeInput', 'aiAnalyzeInfo', async file => {
+        const ctx = initAudio();
+        const buffer = await file.arrayBuffer();
+        const audioBuffer = await ctx.decodeAudioData(buffer);
+        const data = audioBuffer.getChannelData(0);
+        
+        const fftSize = 2048;
+        const fft = computeFFT_simple(data.slice(0, fftSize));
+        
+        let maxIdx = 0;
+        let maxMag = 0;
+        for (let i = 0; i < fft.length; i++) {
+            if (fft[i] > maxMag) {
+                maxMag = fft[i];
+                maxIdx = i;
+            }
+        }
+        
+        const dominantFreq = maxIdx * sampleRate / fftSize;
+        
+        let detectedVowel = 'a';
+        if (dominantFreq < 1000) detectedVowel = 'u';
+        else if (dominantFreq < 2000) detectedVowel = 'o';
+        else if (dominantFreq < 2500) detectedVowel = 'e';
+        else detectedVowel = 'i';
+        
+        document.getElementById('aiAnalysisResult').style.display = 'block';
+        document.getElementById('detectedVowel').textContent = detectedVowel.toUpperCase();
+        document.getElementById('aiF1').textContent = Math.round(VOWEL_F1[detectedVowel]);
+        document.getElementById('aiF2').textContent = Math.round(VOWEL_F2[detectedVowel]);
+        
+        document.getElementById('tractF1').value = VOWEL_F1[detectedVowel];
+        document.getElementById('tractF1Val').textContent = VOWEL_F1[detectedVowel];
+        document.getElementById('tractF2').value = VOWEL_F2[detectedVowel];
+        document.getElementById('tractF2Val').textContent = VOWEL_F2[detectedVowel];
+    });
+
+    // ========== 初始化 ==========
+    document.addEventListener('DOMContentLoaded', () => {
+        console.log('声灵AI 已加载');
+    });
+</script>
+</body>
+</html>
